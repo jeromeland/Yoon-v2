@@ -1,0 +1,82 @@
+spring:
+ application:
+  name: Yoon
+
+ profiles:
+  active: ${PROFILE_MACHINE:dev}
+
+
+elasticsearch:
+ uris: http://localhost:9200
+ username: elastic
+ password: UwoT*3801SZWl-Z6La9z
+ connection-timeout: 5000
+ socket-timeout: 30000
+
+ index:
+  number-of-shards: 2
+  number-of-replicas: 1
+  refresh-interval: 1s
+ bulk:
+  actions: 1000
+  size-in-mb: 5
+  concurrent-requests: 1
+  flush-interval: 10s
+
+ # Logging Elasticsearch
+ logging:
+  level:
+   org.elasticsearch.client: DEBUG
+   org.springframework.data.elasticsearch: DEBUG
+   sn.edu.isepat.Yoon.elasticsearch: DEBUG
+
+
+
+# mail:
+#  host: smtp.gmail.com
+#  port: 587
+#  username: ${MAIL_USERNAME}
+#  password: ${MAIL_PASSWORD}
+#  properties:
+#   mail:
+#    smtp:
+#     auth: true
+#     starttls:
+#      enable: true
+#      required: true
+#    debug: false
+
+  mail:
+   host: smtp.gmail.com
+   port: 587
+   username: yoon@gmail.com
+   password: votre-mot-de-passe-app-yoon
+   properties:
+    mail:
+     smtp:
+      auth: true
+      starttls:
+       enable: true
+      connectiontimeout: 5000
+      timeout: 5000
+      writetimeout: 5000
+
+
+  # Configuration Thymeleaf pour les templates d'emails
+  thymeleaf:
+   prefix: classpath:/templates/
+   suffix: .html
+   mode: HTML
+   encoding: UTF-8
+   cache: false  # Mettre à true en production
+
+
+
+  # Configuration Async pour les événements
+  task:
+   execution:
+    pool:
+     core-size: 5
+     max-size: 10
+     queue-capacity: 25
+

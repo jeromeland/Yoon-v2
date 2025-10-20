@@ -1,0 +1,94 @@
+spring:
+ datasource:
+  url: ${YOON_DB_URL:jdbc:mysql://mysql-server:3306/yoon_prod}
+  username: ${YOON_DB_LOGIN}
+  password: ${YOON_DB_PWD}
+  driver-class-name: com.mysql.cj.jdbc.Driver
+  hikari:
+   maximum-pool-size: 20
+   minimum-idle: 5
+   connection-timeout: 30000
+   idle-timeout: 600000
+   max-lifetime: 1800000
+   leak-detection-threshold: 60000
+
+ jpa:
+  hibernate:
+   ddl-auto: validate  # vérifie les entités, ne modifie pas la DB
+  show-sql: false
+  properties:
+   hibernate:
+    dialect: org.hibernate.dialect.MySQL8Dialect
+    format_sql: true
+    cache:
+     use_second_level_cache: true
+     use_query_cache: true
+     region:
+      factory_class: org.hibernate.cache.jcache.JCacheRegionFactory
+
+logging:
+ level:
+  com.senegal.juridique: INFO
+  org.springframework.web: WARN
+  org.hibernate: WARN
+ file:
+  name: logs/juridique-search.log
+  max-size: 10MB
+  max-history: 30
+
+security:
+ jwt:
+  secret: ${JWT_SECRET}
+  expiration: 86400 # 24h
+ cors:
+  allowed-origins:
+   - "https://yoon.com"
+  allowed-methods: [GET, POST, PUT, DELETE, OPTIONS]
+  allowed-headers: ["*"]
+  allow-credentials: true
+
+notifications:
+ email:
+  enabled: true
+  smtp:
+   host: ${SMTP_HOST:smtp.gmail.com}
+   port: ${SMTP_PORT:587}
+   username: ${SMTP_USERNAME}
+   password: ${SMTP_PASSWORD}
+   properties:
+    mail:
+     smtp:
+      auth: true
+      starttls:
+       enable: true
+ sms:
+  enabled: true
+  provider: "orange-sms"
+  api-key: ${SMS_API_KEY}
+  sender: "YOON"
+
+management:
+ endpoints:
+  web:
+   exposure:
+    include: health,info,metrics,prometheus
+ endpoint:
+  health:
+   show-details: when_authorized
+ prometheus:
+  metrics:
+   export:
+    enabled: true
+
+ config:
+  activate:
+   on-profile: prod
+
+app:
+ url: https://yoon.sn
+ mail:
+  enabled: true
+
+
+ thymeleaf:
+  cache: true  # Activer le cache en production

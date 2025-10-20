@@ -1,0 +1,93 @@
+{
+  "number_of_shards": 1,
+  "number_of_replicas": 0,
+  "max_ngram_diff": 13,
+  "analysis": {
+    "char_filter": {
+      "french_charfilter": {
+        "type": "mapping",
+        "mappings": [
+          "œ => oe",
+          "Œ => OE",
+          "æ => ae",
+          "Æ => AE"
+        ]
+      }
+    },
+    "tokenizer": {
+      "ngram_tokenizer": {
+        "type": "ngram",
+        "min_gram": 2,
+        "max_gram": 3,
+        "token_chars": ["letter", "digit"]
+      }
+    },
+    "filter": {
+      "french_elision": {
+        "type": "elision",
+        "articles": ["l", "m", "t", "qu", "n", "s", "j", "d", "c", "jusqu", "quoiqu", "lorsqu", "puisqu"]
+      },
+      "french_stop": {
+        "type": "stop",
+        "stopwords": "_french_"
+      },
+      "french_stemmer": {
+        "type": "stemmer",
+        "language": "french"
+      },
+      "french_synonym": {
+        "type": "synonym",
+        "synonyms": [
+          "article, art",
+          "juridique, legal",
+          "droit, legislation",
+          "code, codification",
+          "loi, legislation"
+        ]
+      }
+    },
+    "analyzer": {
+      "french_analyzer": {
+        "type": "custom",
+        "char_filter": ["french_charfilter"],
+        "tokenizer": "standard",
+        "filter": [
+          "lowercase",
+          "french_elision",
+          "french_stop",
+          "french_stemmer",
+          "asciifolding"
+        ]
+      },
+      "french_search": {
+        "type": "custom",
+        "char_filter": ["french_charfilter"],
+        "tokenizer": "standard",
+        "filter": [
+          "lowercase",
+          "french_elision",
+          "french_synonym",
+          "french_stop",
+          "french_stemmer",
+          "asciifolding"
+        ]
+      },
+      "ngram_analyzer": {
+        "type": "custom",
+        "tokenizer": "ngram_tokenizer",
+        "filter": ["lowercase", "asciifolding"]
+      },
+      "path_hierarchy": {
+        "type": "custom",
+        "tokenizer": "path_hierarchy"
+      }
+    },
+    "normalizer": {
+      "lowercase_normalizer": {
+        "type": "custom",
+        "char_filter": [],
+        "filter": ["lowercase", "asciifolding"]
+      }
+    }
+  }
+}

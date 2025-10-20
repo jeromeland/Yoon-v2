@@ -1,0 +1,89 @@
+{
+  "number_of_shards": 1,
+  "number_of_replicas": 1,
+  "max_ngram_diff": 13,
+  "analysis": {
+    "char_filter": {
+      "french_charfilter": {
+        "type": "mapping",
+        "mappings": [
+          "œ => oe",
+          "Œ => OE",
+          "æ => ae",
+          "Æ => AE"
+        ]
+      }
+    },
+    "analyzer": {
+      "french_analyzer": {
+        "type": "custom",
+        "tokenizer": "standard",
+        "char_filter": ["french_charfilter"],
+        "filter": [
+          "lowercase",
+          "french_stop",
+          "french_stemmer",
+          "asciifolding"
+        ]
+      },
+      "french_search": {
+        "type": "custom",
+        "tokenizer": "standard",
+        "char_filter": ["french_charfilter"],
+        "filter": [
+          "lowercase",
+          "french_stop",
+          "french_stemmer",
+          "asciifolding",
+          "domain_synonym"
+        ]
+      },
+      "ngram_analyzer": {
+        "type": "custom",
+        "tokenizer": "standard",
+        "filter": [
+          "lowercase",
+          "asciifolding",
+          "edge_ngram_filter"
+        ]
+      },
+      "path_hierarchy": {
+        "type": "custom",
+        "tokenizer": "path_hierarchy",
+        "filter": ["lowercase"]
+      }
+    },
+    "filter": {
+      "french_stop": {
+        "type": "stop",
+        "stopwords": "_french_"
+      },
+      "french_stemmer": {
+        "type": "stemmer",
+        "language": "french"
+      },
+      "edge_ngram_filter": {
+        "type": "edge_ngram",
+        "min_gram": 2,
+        "max_gram": 15
+      },
+      "domain_synonym": {
+        "type": "synonym",
+        "synonyms": [
+          "civil, privé",
+          "pénal, criminel",
+          "commercial, affaires, entreprise",
+          "social, travail, emploi",
+          "administratif, public",
+          "fiscal, impôt, taxation"
+        ]
+      }
+    },
+    "normalizer": {
+      "lowercase_normalizer": {
+        "type": "custom",
+        "filter": ["lowercase", "asciifolding"]
+      }
+    }
+  }
+}
