@@ -100,7 +100,7 @@ public class Consultation {
     private String devise = "XOF";
 
     @OneToOne(mappedBy = "consultation", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private Integer paiement;
+    private BigDecimal paiement;
 
     // ========== Notes et évaluation ==========
     @Column(name = "notes_expert", columnDefinition = "TEXT")

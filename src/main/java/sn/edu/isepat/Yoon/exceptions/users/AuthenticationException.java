@@ -1,4 +1,4 @@
-package sn.edu.isepat.Yoon.exceptions;
+package sn.edu.isepat.Yoon.exceptions.users;
 
 // ========== Exception d'authentification ==========
 public class AuthenticationException extends RuntimeException {

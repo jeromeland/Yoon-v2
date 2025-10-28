@@ -12,7 +12,7 @@ import sn.edu.isepat.Yoon.dtos.notification.CreateNotificationRequest;
 import sn.edu.isepat.Yoon.entities.Notification;
 import sn.edu.isepat.Yoon.entities.Utilisateur;
 import sn.edu.isepat.Yoon.enums.TypeNotification;
-import sn.edu.isepat.Yoon.exceptions.ResourceNotFoundException;
+import sn.edu.isepat.Yoon.exceptions.users.ResourceNotFoundException;
 import sn.edu.isepat.Yoon.repositories.NotificationRepository;
 import sn.edu.isepat.Yoon.repositories.UtilisateurRepository;
 

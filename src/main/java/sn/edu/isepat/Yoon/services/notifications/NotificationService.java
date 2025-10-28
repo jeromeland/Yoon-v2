@@ -5,21 +5,28 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
+import sn.edu.isepat.Yoon.entities.Consultation;
+import sn.edu.isepat.Yoon.entities.DocumentConsultation;
+import sn.edu.isepat.Yoon.entities.Evaluation;
+import sn.edu.isepat.Yoon.entities.ExpertJuridique;
 import sn.edu.isepat.Yoon.enums.TypeNotification;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class NotificationService {
 
-
-
-//     private final JavaMailSender mailSender;
+    private final JavaMailSender mailSender;
     private final TemplateEngine templateEngine;
     private final InAppNotificationService inAppNotificationService;
+    private final SimpMessagingTemplate messagingTemplate;
 
     @Value("${app.mail.from:noreply@yoon.sn}")
     private String fromEmail;
@@ -33,19 +40,22 @@ public class NotificationService {
     @Value("${app.url:http://localhost:3000}")
     private String appUrl;
 
+    // ===== NOTIFICATIONS EXPERTS =====
+
     /**
      * Envoyer une notification de bienvenue à un nouvel expert
      */
     @Async
-    public void sendWelcomeExpertNotification( Long userId ,String email, String nomComplet) {
+    public void sendWelcomeExpertNotification(Long userId, String email, String nomComplet) {
         log.info("Envoi de notification de bienvenue à : {}", email);
 
-        // Créer une notification in-app
         inAppNotificationService.createSystemNotification(
                 userId,
                 "Bienvenue sur " + appName,
-                String.format("Bonjour %s, votre inscription en tant qu'expert juridique a été enregistrée avec succès. " +
-                        "Votre numéro de barreau est en cours de vérification.", nomComplet),
+                """
+                Bonjour %s, votre inscription en tant qu'expert juridique a été enregistrée avec succès. \
+                Votre numéro de barreau est en cours de vérification.\
+                """.formatted(nomComplet),
                 TypeNotification.EXPERT_BIENVENUE,
                 "/profil/expert"
         );
@@ -56,21 +66,22 @@ public class NotificationService {
         }
 
         try {
-            String subject = String.format("Bienvenue sur %s - Votre inscription en tant qu'expert juridique", appName);
-
-            String textContent = String.format(
-                    "Bonjour %s,\n\n" +
-                            "Bienvenue sur %s !\n\n" +
-                            "Votre inscription en tant qu'expert juridique a été enregistrée avec succès.\n" +
-                            "Votre numéro de barreau est en cours de vérification. Vous serez notifié dès que la vérification sera terminée.\n\n" +
-                            "En attendant, vous pouvez compléter votre profil en vous connectant à votre espace personnel.\n\n" +
-                            "Cordialement,\n" +
-                            "L'équipe %s",
-                    nomComplet, appName, appName
-            );
+            String subject = "Bienvenue sur %s - Votre inscription en tant qu'expert juridique".formatted(appName);
+            String textContent = """
+                    Bonjour %s,
+                    
+                    Bienvenue sur %s !
+                    
+                    Votre inscription en tant qu'expert juridique a été enregistrée avec succès.
+                    Votre numéro de barreau est en cours de vérification. Vous serez notifié dès que la vérification sera terminée.
+                    
+                    En attendant, vous pouvez compléter votre profil en vous connectant à votre espace personnel.
+                    
+                    Cordialement,
+                    L'équipe %s
+                    """.formatted(nomComplet, appName, appName);
 
             sendSimpleEmail(email, subject, textContent);
-
         } catch (Exception e) {
             log.error("Erreur lors de l'envoi de l'email de bienvenue", e);
         }
@@ -83,12 +94,10 @@ public class NotificationService {
     public void sendBarreauValidationSuccess(Long userId, String email) {
         log.info("Envoi de notification de validation du barreau à : {}", email);
 
-        // Créer une notification in-app
         inAppNotificationService.createSystemNotification(
                 userId,
                 "Votre numéro de barreau a été vérifié",
-                "Bonne nouvelle ! Votre numéro de barreau a été vérifié avec succès. " +
-                        "Votre profil d'expert juridique est maintenant actif.",
+                "Bonne nouvelle ! Votre numéro de barreau a été vérifié avec succès. Votre profil d'expert juridique est maintenant actif.",
                 TypeNotification.EXPERT_BARREAU_VALIDE,
                 "/profil/expert"
         );
@@ -100,23 +109,24 @@ public class NotificationService {
 
         try {
             String subject = "Votre numéro de barreau a été vérifié avec succès";
-
-            String textContent = String.format(
-                    "Bonjour,\n\n" +
-                            "Bonne nouvelle ! Votre numéro de barreau a été vérifié avec succès.\n" +
-                            "Votre profil d'expert juridique est maintenant actif sur %s.\n\n" +
-                            "Vous pouvez désormais :\n" +
-                            "- Recevoir des demandes de consultation\n" +
-                            "- Répondre aux questions juridiques\n" +
-                            "- Proposer vos services aux utilisateurs\n\n" +
-                            "Connectez-vous à votre espace pour commencer : %s\n\n" +
-                            "Cordialement,\n" +
-                            "L'équipe %s",
-                    appName, appUrl, appName
-            );
+            String textContent = """
+                    Bonjour,
+                    
+                    Bonne nouvelle ! Votre numéro de barreau a été vérifié avec succès.
+                    Votre profil d'expert juridique est maintenant actif sur %s.
+                    
+                    Vous pouvez désormais :
+                    - Recevoir des demandes de consultation
+                    - Répondre aux questions juridiques
+                    - Proposer vos services aux utilisateurs
+                    
+                    Connectez-vous à votre espace pour commencer : %s
+                    
+                    Cordialement,
+                    L'équipe %s
+                    """.formatted(appName, appUrl, appName);
 
             sendSimpleEmail(email, subject, textContent);
-
         } catch (Exception e) {
             log.error("Erreur lors de l'envoi de l'email de validation du barreau", e);
         }
@@ -129,12 +139,10 @@ public class NotificationService {
     public void sendBarreauValidationFailure(Long userId, String email, String reason) {
         log.info("Envoi de notification d'échec de validation du barreau à : {}", email);
 
-        // Créer une notification in-app
         inAppNotificationService.createSystemNotification(
                 userId,
                 "Problème avec la vérification de votre numéro de barreau",
-                String.format("Nous n'avons pas pu vérifier votre numéro de barreau. Raison : %s. " +
-                        "Veuillez vérifier vos informations et réessayer.", reason),
+                "Nous n'avons pas pu vérifier votre numéro de barreau. Raison : %s. Veuillez vérifier vos informations et réessayer.".formatted(reason),
                 TypeNotification.EXPERT_BARREAU_REJETE,
                 "/profil/expert/edit"
         );
@@ -146,23 +154,25 @@ public class NotificationService {
 
         try {
             String subject = "Problème avec la vérification de votre numéro de barreau";
-
-            String textContent = String.format(
-                    "Bonjour,\n\n" +
-                            "Nous n'avons pas pu vérifier votre numéro de barreau.\n\n" +
-                            "Raison : %s\n\n" +
-                            "Que faire maintenant ?\n" +
-                            "1. Vérifiez que votre numéro de barreau est correct\n" +
-                            "2. Assurez-vous qu'il est actif et en règle\n" +
-                            "3. Contactez notre support si le problème persiste\n\n" +
-                            "Vous pouvez mettre à jour votre numéro de barreau depuis votre profil : %s\n\n" +
-                            "Cordialement,\n" +
-                            "L'équipe %s",
-                    reason, appUrl, appName
-            );
+            String textContent = """
+                    Bonjour,
+                    
+                    Nous n'avons pas pu vérifier votre numéro de barreau.
+                    
+                    Raison : %s
+                    
+                    Que faire maintenant ?
+                    1. Vérifiez que votre numéro de barreau est correct
+                    2. Assurez-vous qu'il est actif et en règle
+                    3. Contactez notre support si le problème persiste
+                    
+                    Vous pouvez mettre à jour votre numéro de barreau depuis votre profil : %s
+                    
+                    Cordialement,
+                    L'équipe %s
+                    """.formatted(reason, appUrl, appName);
 
             sendSimpleEmail(email, subject, textContent);
-
         } catch (Exception e) {
             log.error("Erreur lors de l'envoi de l'email d'échec de validation", e);
         }
@@ -175,12 +185,10 @@ public class NotificationService {
     public void sendCertificationNotification(Long userId, String email) {
         log.info("Envoi de notification de certification à : {}", email);
 
-        // Créer une notification in-app
         inAppNotificationService.createSystemNotification(
                 userId,
                 "Félicitations ! Vous êtes maintenant un expert certifié",
-                "Excellente nouvelle ! Vous avez obtenu la certification d'expert. " +
-                        "Cette certification vous apporte une meilleure visibilité et la confiance des utilisateurs.",
+                "Excellente nouvelle ! Vous avez obtenu la certification d'expert. Cette certification vous apporte une meilleure visibilité et la confiance des utilisateurs.",
                 TypeNotification.EXPERT_CERTIFIE,
                 "/profil/expert"
         );
@@ -192,113 +200,26 @@ public class NotificationService {
 
         try {
             String subject = "Félicitations ! Vous êtes maintenant un expert certifié";
-
-            String textContent = String.format(
-                    "Bonjour,\n\n" +
-                            "Excellente nouvelle ! Vous avez obtenu la certification d'expert sur %s.\n\n" +
-                            "Cette certification vous apporte :\n" +
-                            "- Un badge \"Expert Certifié\" sur votre profil\n" +
-                            "- Une meilleure visibilité dans les résultats de recherche\n" +
-                            "- La confiance accrue des utilisateurs\n" +
-                            "- L'accès à des fonctionnalités premium\n\n" +
-                            "Continuez votre excellent travail !\n\n" +
-                            "Cordialement,\n" +
-                            "L'équipe %s",
-                    appName, appName
-            );
+            String textContent = """
+                    Bonjour,
+                    
+                    Excellente nouvelle ! Vous avez obtenu la certification d'expert sur %s.
+                    
+                    Cette certification vous apporte :
+                    - Un badge "Expert Certifié" sur votre profil
+                    - Une meilleure visibilité dans les résultats de recherche
+                    - La confiance accrue des utilisateurs
+                    - L'accès à des fonctionnalités premium
+                    
+                    Continuez votre excellent travail !
+                    
+                    Cordialement,
+                    L'équipe %s
+                    """.formatted(appName, appName);
 
             sendSimpleEmail(email, subject, textContent);
-
         } catch (Exception e) {
             log.error("Erreur lors de l'envoi de l'email de certification", e);
-        }
-    }
-
-    /**
-     * Notification de nouvelle consultation
-     */
-    @Async
-    public void sendNewConsultationNotification(Long expertId, String expertEmail, String clientName, String consultationType) {
-        log.info("Envoi de notification de nouvelle consultation à : {}", expertEmail);
-
-        // Créer une notification in-app
-        inAppNotificationService.createSystemNotification(
-                expertId,
-                "Nouvelle demande de consultation",
-                String.format("Vous avez reçu une nouvelle demande de consultation de %s pour : %s",
-                        clientName, consultationType),
-                TypeNotification.CONSULTATION_NOUVELLE,
-                "/consultations"
-        );
-
-        if (!emailEnabled) {
-            log.info("Emails désactivés - Notification simulée pour : {}", expertEmail);
-            return;
-        }
-
-        try {
-            String subject = "Nouvelle demande de consultation";
-
-            String textContent = String.format(
-                    "Bonjour,\n\n" +
-                            "Vous avez reçu une nouvelle demande de consultation.\n\n" +
-                            "Client : %s\n" +
-                            "Type : %s\n\n" +
-                            "Connectez-vous pour voir les détails et répondre : %s\n\n" +
-                            "Cordialement,\n" +
-                            "L'équipe %s",
-                    clientName, consultationType, appUrl, appName
-            );
-
-            sendSimpleEmail(expertEmail, subject, textContent);
-
-        } catch (Exception e) {
-            log.error("Erreur lors de l'envoi de l'email de nouvelle consultation", e);
-        }
-    }
-
-    /**
-     * Notification de nouvelle évaluation
-     */
-    @Async
-    public void sendNewEvaluationNotification(Long expertId, String expertEmail, int rating, String comment) {
-        log.info("Envoi de notification de nouvelle évaluation à : {}", expertEmail);
-
-        String stars = "⭐".repeat(rating);
-
-        // Créer une notification in-app
-        inAppNotificationService.createSystemNotification(
-                expertId,
-                "Nouvelle évaluation reçue",
-                String.format("Un client a évalué vos services : %s (%d/5). %s",
-                        stars, rating, comment != null && !comment.isEmpty() ? "Commentaire : " + comment : ""),
-                TypeNotification.EVALUATION_NOUVELLE,
-                "/evaluations"
-        );
-
-        if (!emailEnabled) {
-            log.info("Emails désactivés - Notification simulée pour : {}", expertEmail);
-            return;
-        }
-
-        try {
-            String subject = "Vous avez reçu une nouvelle évaluation";
-
-            String textContent = String.format(
-                    "Bonjour,\n\n" +
-                            "Un client a évalué vos services.\n\n" +
-                            "Note : %s (%d/5)\n" +
-                            "Commentaire : %s\n\n" +
-                            "Consultez toutes vos évaluations : %s\n\n" +
-                            "Cordialement,\n" +
-                            "L'équipe %s",
-                    stars, rating, comment != null ? comment : "Aucun commentaire", appUrl, appName
-            );
-
-            sendSimpleEmail(expertEmail, subject, textContent);
-
-        } catch (Exception e) {
-            log.error("Erreur lors de l'envoi de l'email de nouvelle évaluation", e);
         }
     }
 
@@ -309,7 +230,6 @@ public class NotificationService {
     public void sendProfileCompletionReminder(Long userId, String email, String nomComplet) {
         log.info("Envoi de rappel de complétion de profil à : {}", email);
 
-        // Créer une notification in-app
         inAppNotificationService.createSystemNotification(
                 userId,
                 "Complétez votre profil d'expert",
@@ -325,33 +245,424 @@ public class NotificationService {
 
         try {
             String subject = "Complétez votre profil d'expert juridique";
-
-            String textContent = String.format(
-                    "Bonjour %s,\n\n" +
-                            "Nous avons remarqué que votre profil d'expert juridique n'est pas encore complet.\n\n" +
-                            "Un profil complet vous permet de :\n" +
-                            "- Attirer plus de clients\n" +
-                            "- Inspirer confiance\n" +
-                            "- Augmenter vos chances d'être certifié\n\n" +
-                            "Éléments manquants :\n" +
-                            "- Photo de profil\n" +
-                            "- Biographie détaillée\n" +
-                            "- Spécialités\n" +
-                            "- Tarifs de consultation\n\n" +
-                            "Complétez votre profil maintenant : %s\n\n" +
-                            "Cordialement,\n" +
-                            "L'équipe %s",
-                    nomComplet, appUrl, appName
-            );
+            String textContent = """
+                    Bonjour %s,
+                    
+                    Nous avons remarqué que votre profil d'expert juridique n'est pas encore complet.
+                    
+                    Un profil complet vous permet de :
+                    - Attirer plus de clients
+                    - Inspirer confiance
+                    - Augmenter vos chances d'être certifié
+                    
+                    Éléments manquants :
+                    - Photo de profil
+                    - Biographie détaillée
+                    - Spécialités
+                    - Tarifs de consultation
+                    
+                    Complétez votre profil maintenant : %s
+                    
+                    Cordialement,
+                    L'équipe %s
+                    """.formatted(nomComplet, appUrl, appName);
 
             sendSimpleEmail(email, subject, textContent);
-
         } catch (Exception e) {
             log.error("Erreur lors de l'envoi du rappel de complétion de profil", e);
         }
     }
 
-    // ===== Méthodes utilitaires =====
+    // ===== NOTIFICATIONS CONSULTATIONS =====
+
+    /**
+     * Notifier l'expert d'une nouvelle demande de consultation
+     */
+    @Async
+    public void envoyerNotificationNouvelleConsultation(ExpertJuridique expert, Consultation consultation) {
+        log.info("Envoi de notification nouvelle consultation à l'expert ID: {}", expert.getId());
+
+        String clientName = consultation.getCitoyen().getNomComplet();
+        String consultationType = consultation.getTypeConsultation().getDescription();
+
+        // Notification in-app
+        inAppNotificationService.createSystemNotification(
+                expert.getUtilisateur().getId(),
+                "Nouvelle demande de consultation",
+                "Vous avez reçu une nouvelle demande de consultation de %s pour : %s".formatted(clientName, consultationType),
+                TypeNotification.CONSULTATION_NOUVELLE,
+                "/consultations"
+        );
+
+        if (!emailEnabled) {
+            log.info("Emails désactivés - Notification simulée pour : {}", expert.getUtilisateur().getEmail());
+            return;
+        }
+
+        try {
+            String subject = "Nouvelle demande de consultation - " + appName;
+            String textContent = """
+                    Bonjour %s,
+                    
+                    Vous avez reçu une nouvelle demande de consultation :
+                    
+                    Sujet : %s
+                    De : %s
+                    Type : %s
+                    
+                    Connectez-vous pour consulter les détails et répondre : %s
+                    
+                    Cordialement,
+                    L'équipe %s
+                    """.formatted(
+                    expert.getUtilisateur().getPrenom(),
+                    consultation.getSujet(),
+                    clientName,
+                    consultationType,
+                    appUrl,
+                    appName
+            );
+
+            sendSimpleEmail(expert.getUtilisateur().getEmail(), subject, textContent);
+        } catch (Exception e) {
+            log.error("Erreur lors de l'envoi de l'email de notification", e);
+        }
+
+        envoyerNotificationWebSocket(expert.getUtilisateur().getId(), "nouvelle_consultation", "Nouvelle demande de consultation");
+    }
+
+    /**
+     * Notifier le citoyen que sa consultation a été acceptée
+     */
+    @Async
+    public void envoyerNotificationConsultationAcceptee(Consultation consultation) {
+        log.info("Envoi de notification consultation acceptée au citoyen ID: {}", consultation.getCitoyen().getId());
+
+        if (emailEnabled) {
+            try {
+                String subject = "Consultation acceptée - " + appName;
+                String textContent = """
+                        Bonjour %s,
+                        
+                        Votre demande de consultation a été acceptée par %s.
+                        
+                        Sujet : %s
+                        Date : %s
+                        Montant : %s %s
+                        
+                        Veuillez procéder au paiement pour confirmer votre rendez-vous.
+                        
+                        Cordialement,
+                        L'équipe %s
+                        """.formatted(
+                        consultation.getCitoyen().getPrenom(),
+                        consultation.getExpert().getNomCompletExpert(),
+                        consultation.getSujet(),
+                        consultation.getDateRendezVous(),
+                        consultation.getMontant(),
+                        consultation.getDevise(),
+                        appName
+                );
+
+                sendSimpleEmail(consultation.getCitoyen().getEmail(), subject, textContent);
+            } catch (Exception e) {
+                log.error("Erreur lors de l'envoi de l'email", e);
+            }
+        }
+
+        envoyerNotificationWebSocket(consultation.getCitoyen().getId(), "consultation_acceptee", "Votre consultation a été acceptée");
+    }
+
+    /**
+     * Notifier le citoyen que sa consultation a été refusée
+     */
+    @Async
+    public void envoyerNotificationConsultationRefusee(Consultation consultation) {
+        log.info("Envoi de notification consultation refusée au citoyen ID: {}", consultation.getCitoyen().getId());
+
+        if (emailEnabled) {
+            try {
+                String motif = consultation.getMotifAnnulation() != null ? consultation.getMotifAnnulation() : "Non spécifié";
+                String subject = "Consultation refusée - " + appName;
+                String textContent = """
+                        Bonjour %s,
+                        
+                        Votre demande de consultation a été refusée par %s.
+                        
+                        Sujet : %s
+                        Motif : %s
+                        
+                        Vous pouvez rechercher un autre expert disponible.
+                        
+                        Cordialement,
+                        L'équipe %s
+                        """.formatted(
+                        consultation.getCitoyen().getPrenom(),
+                        consultation.getExpert().getNomCompletExpert(),
+                        consultation.getSujet(),
+                        motif,
+                        appName
+                );
+
+                sendSimpleEmail(consultation.getCitoyen().getEmail(), subject, textContent);
+            } catch (Exception e) {
+                log.error("Erreur lors de l'envoi de l'email", e);
+            }
+        }
+
+        envoyerNotificationWebSocket(consultation.getCitoyen().getId(), "consultation_refusee", "Votre consultation a été refusée");
+    }
+
+    /**
+     * Notifier que le paiement est confirmé
+     */
+    @Async
+    public void envoyerNotificationPaiementConfirme(Consultation consultation) {
+        log.info("Envoi de notification paiement confirmé pour la consultation ID: {}", consultation.getId());
+
+        if (emailEnabled) {
+            // Notifier le citoyen
+            try {
+                String subject = "Paiement confirmé - " + appName;
+                String textContent = """
+                        Bonjour %s,
+                        
+                        Votre paiement a été confirmé avec succès.
+                        
+                        Consultation : %s
+                        Expert : %s
+                        Date : %s
+                        Montant : %s %s
+                        
+                        Votre rendez-vous est confirmé !
+                        
+                        Cordialement,
+                        L'équipe %s
+                        """.formatted(
+                        consultation.getCitoyen().getPrenom(),
+                        consultation.getSujet(),
+                        consultation.getExpert().getNomCompletExpert(),
+                        consultation.getDateRendezVous(),
+                        consultation.getMontant(),
+                        consultation.getDevise(),
+                        appName
+                );
+
+                sendSimpleEmail(consultation.getCitoyen().getEmail(), subject, textContent);
+            } catch (Exception e) {
+                log.error("Erreur lors de l'envoi de l'email au citoyen", e);
+            }
+
+            // Notifier l'expert
+            try {
+                String subject = "Paiement reçu - " + appName;
+                String textContent = """
+                        Bonjour %s,
+                        
+                        Le paiement pour la consultation a été reçu.
+                        
+                        Consultation : %s
+                        Client : %s
+                        Date : %s
+                        
+                        Cordialement,
+                        L'équipe %s
+                        """.formatted(
+                        consultation.getExpert().getUtilisateur().getPrenom(),
+                        consultation.getSujet(),
+                        consultation.getCitoyen().getNomComplet(),
+                        consultation.getDateRendezVous(),
+                        appName
+                );
+
+                sendSimpleEmail(consultation.getExpert().getUtilisateur().getEmail(), subject, textContent);
+            } catch (Exception e) {
+                log.error("Erreur lors de l'envoi de l'email à l'expert", e);
+            }
+        }
+
+        envoyerNotificationWebSocket(consultation.getCitoyen().getId(), "paiement_confirme", "Paiement confirmé");
+        envoyerNotificationWebSocket(consultation.getExpert().getUtilisateur().getId(), "paiement_recu", "Paiement reçu");
+    }
+
+    /**
+     * Notifier que le paiement a échoué
+     */
+    @Async
+    public void envoyerNotificationPaiementEchoue(Consultation consultation, String motif) {
+        log.info("Envoi de notification paiement échoué pour la consultation ID: {}", consultation.getId());
+
+        if (emailEnabled) {
+            try {
+                String subject = "Échec du paiement - " + appName;
+                String textContent = """
+                        Bonjour %s,
+                        
+                        Le paiement pour votre consultation a échoué.
+                        
+                        Motif : %s
+                        
+                        Veuillez réessayer ou contacter notre support.
+                        
+                        Cordialement,
+                        L'équipe %s
+                        """.formatted(consultation.getCitoyen().getPrenom(), motif, appName);
+
+                sendSimpleEmail(consultation.getCitoyen().getEmail(), subject, textContent);
+            } catch (Exception e) {
+                log.error("Erreur lors de l'envoi de l'email", e);
+            }
+        }
+
+        envoyerNotificationWebSocket(consultation.getCitoyen().getId(), "paiement_echoue", "Échec du paiement");
+    }
+
+    /**
+     * Notifier que la consultation a démarré
+     */
+    @Async
+    public void envoyerNotificationConsultationDemarree(Consultation consultation) {
+        envoyerNotificationWebSocket(consultation.getCitoyen().getId(), "consultation_demarree", "La consultation a commencé");
+        envoyerNotificationWebSocket(consultation.getExpert().getUtilisateur().getId(), "consultation_demarree", "La consultation a commencé");
+    }
+
+    /**
+     * Notifier que la consultation est terminée
+     */
+    @Async
+    public void envoyerNotificationConsultationTerminee(Consultation consultation) {
+        log.info("Envoi de notification consultation terminée pour la consultation ID: {}", consultation.getId());
+
+        if (emailEnabled) {
+            try {
+                String subject = "Consultation terminée - " + appName;
+                String textContent = """
+                        Bonjour %s,
+                        
+                        Votre consultation avec %s est terminée.
+                        
+                        N'oubliez pas d'évaluer votre expérience !
+                        
+                        Cordialement,
+                        L'équipe %s
+                        """.formatted(
+                        consultation.getCitoyen().getPrenom(),
+                        consultation.getExpert().getNomCompletExpert(),
+                        appName
+                );
+
+                sendSimpleEmail(consultation.getCitoyen().getEmail(), subject, textContent);
+            } catch (Exception e) {
+                log.error("Erreur lors de l'envoi de l'email", e);
+            }
+        }
+
+        envoyerNotificationWebSocket(consultation.getCitoyen().getId(), "consultation_terminee", "Consultation terminée - N'oubliez pas d'évaluer");
+    }
+
+    /**
+     * Notifier d'une annulation par le citoyen
+     */
+    @Async
+    public void envoyerNotificationAnnulationParCitoyen(Consultation consultation) {
+        envoyerNotificationWebSocket(consultation.getExpert().getUtilisateur().getId(), "consultation_annulee", "Consultation annulée par le citoyen");
+    }
+
+    /**
+     * Notifier d'une annulation par l'expert
+     */
+    @Async
+    public void envoyerNotificationAnnulationParExpert(Consultation consultation) {
+        envoyerNotificationWebSocket(consultation.getCitoyen().getId(), "consultation_annulee", "Consultation annulée par l'expert");
+    }
+
+    // ===== NOTIFICATIONS ÉVALUATIONS =====
+
+    /**
+     * Notification de nouvelle évaluation
+     */
+    @Async
+    public void sendNewEvaluationNotification(Long expertId, String expertEmail, int rating, String comment) {
+        log.info("Envoi de notification de nouvelle évaluation à : {}", expertEmail);
+
+        String stars = "⭐".repeat(rating);
+        String commentText = (comment != null && !comment.isEmpty()) ? "Commentaire : " + comment : "";
+
+        inAppNotificationService.createSystemNotification(
+                expertId,
+                "Nouvelle évaluation reçue",
+                "Un client a évalué vos services : %s (%d/5). %s".formatted(stars, rating, commentText),
+                TypeNotification.EVALUATION_NOUVELLE,
+                "/evaluations"
+        );
+
+        if (!emailEnabled) {
+            log.info("Emails désactivés - Notification simulée pour : {}", expertEmail);
+            return;
+        }
+
+        try {
+            String subject = "Vous avez reçu une nouvelle évaluation";
+            String textContent = """
+                    Bonjour,
+                    
+                    Un client a évalué vos services.
+                    
+                    Note : %s (%d/5)
+                    Commentaire : %s
+                    
+                    Consultez toutes vos évaluations : %s
+                    
+                    Cordialement,
+                    L'équipe %s
+                    """.formatted(stars, rating, comment != null ? comment : "Aucun commentaire", appUrl, appName);
+
+            sendSimpleEmail(expertEmail, subject, textContent);
+        } catch (Exception e) {
+            log.error("Erreur lors de l'envoi de l'email de nouvelle évaluation", e);
+        }
+    }
+
+    // ===== NOTIFICATIONS MESSAGES ET DOCUMENTS =====
+
+    /**
+     * Notification de nouveau message dans une discussion
+     */
+    @Async
+    public void notifierMessageDiscussion(Long expediteurId, Long destinataireId, String message) {
+        log.info("Notification de nouveau message de {} vers {}", expediteurId, destinataireId);
+
+        String shortMessage = message.length() > 100 ? message.substring(0, 97) + "..." : message;
+
+        inAppNotificationService.createSystemNotification(
+                destinataireId,
+                "Nouveau message",
+                "Vous avez reçu un nouveau message : " + shortMessage,
+                TypeNotification.MESSAGE_NOUVEAU,
+                "/messages/" + expediteurId
+        );
+    }
+
+    // ===== NOTIFICATIONS SYSTÈME =====
+
+    /**
+     * Notification de mise à jour d'un texte juridique
+     */
+    @Async
+    public void notifierMiseAJourTexteJuridique(Long texteId, String titre, String description) {
+        log.info("Notification de mise à jour du texte juridique : {}", titre);
+
+        String message = "Le texte juridique \"%s\" a été mis à jour. %s".formatted(
+                titre,
+                description != null && !description.isEmpty() ? description : ""
+        );
+
+        log.info("Notification de mise à jour créée pour le texte {} : {}", texteId, titre);
+
+        // TODO: Implémenter la logique pour récupérer et notifier les utilisateurs concernés
+    }
+
+    // ===== MÉTHODES UTILITAIRES =====
 
     /**
      * Envoyer un email simple (texte uniquement)
@@ -364,11 +675,30 @@ public class NotificationService {
             message.setSubject(subject);
             message.setText(text);
 
-            // mailSender.send(message);
+            mailSender.send(message);
             log.info("Email envoyé avec succès à : {}", to);
-
         } catch (Exception e) {
             log.error("Erreur lors de l'envoi de l'email simple à : {}", to, e);
+        }
+    }
+
+    /**
+     * Envoyer une notification en temps réel via WebSocket
+     */
+    private void envoyerNotificationWebSocket(Long userId, String type, String message) {
+        try {
+            Map<String, Object> notification = new HashMap<>();
+            notification.put("type", type);
+            notification.put("message", message);
+            notification.put("timestamp", System.currentTimeMillis());
+
+            messagingTemplate.convertAndSendToUser(
+                    userId.toString(),
+                    "/queue/notifications",
+                    notification
+            );
+        } catch (Exception e) {
+            log.error("Erreur lors de l'envoi de la notification WebSocket", e);
         }
     }
 
@@ -381,107 +711,9 @@ public class NotificationService {
         // TODO: Implémenter l'envoi de SMS avec Twilio, Orange API, ou autre service
     }
 
-    /**
-     * Envoyer une notification push (à implémenter avec Firebase ou autre)
-     */
-//    @Async
-//    public void sendPushNotification(String userId, String title, String body) {
-//        log.info("Envoi de notification push à l'utilisateur {} : {}", userId, title);
-//        // TODO: Implémenter l'envoi de notifications push avec Firebase Cloud Messaging
-//    }
-
-
-
-
-    /**
-     * Notification de mise à jour d'un texte juridique
-     */
-    @Async
-    public void notifierMiseAJourTexteJuridique(Long texteId, String titre, String description) {
-        log.info("Notification de mise à jour du texte juridique : {}", titre);
-
-        // Récupérer tous les utilisateurs abonnés à ce texte ou intéressés par ce type de texte
-        // Pour l'instant, on peut créer une notification système générale
-
-        String message = String.format(
-                "Le texte juridique \"%s\" a été mis à jour. %s",
-                titre,
-                description != null && !description.isEmpty() ? description : ""
-        );
-
-        // Créer une notification pour les administrateurs ou utilisateurs concernés
-        // Note: Vous devrez adapter cette méthode selon votre logique métier
-        // pour déterminer quels utilisateurs doivent être notifiés
-
-        log.info("Notification de mise à jour créée pour le texte {} : {}", texteId, titre);
-
-        // TODO: Implémenter la logique pour récupérer et notifier les utilisateurs concernés
-        // Par exemple:
-        // List<Long> subscribedUserIds = texteJuridiqueService.getSubscribedUsers(texteId);
-        // for (Long userId : subscribedUserIds) {
-        //     inAppNotificationService.createSystemNotification(
-        //         userId,
-        //         "Mise à jour d'un texte juridique",
-        //         message,
-        //         TypeNotification.TEXTE_JURIDIQUE_MAJ,
-        //         "/textes-juridiques/" + texteId
-        //     );
-        // }
+    public void envoyerNotificationNouveauDocument(Consultation consultation, DocumentConsultation document) {
     }
 
-    /**
-     * Notification de nouveau message dans une discussion
-     */
-    @Async
-    public void notifierMessageDiscussion(Long expediteurId, Long destinataireId, String message) {
-        log.info("Notification de nouveau message de {} vers {}", expediteurId, destinataireId);
-
-        // Créer une notification in-app pour le destinataire
-        String shortMessage = message.length() > 100
-                ? message.substring(0, 97) + "..."
-                : message;
-
-        inAppNotificationService.createSystemNotification(
-                destinataireId,
-                "Nouveau message",
-                "Vous avez reçu un nouveau message : " + shortMessage,
-                TypeNotification.MESSAGE_NOUVEAU,
-                "/messages/" + expediteurId
-        );
-
-        // Optionnel: Envoyer une notification par email si l'utilisateur a activé cette option
-        // if (shouldSendEmailNotification(destinataireId)) {
-        //     User destinataire = userService.findById(destinataireId);
-        //     sendNewMessageEmail(destinataire.getEmail(), shortMessage);
-        // }
-    }
-
-    /**
-     * Envoyer un email pour un nouveau message (méthode optionnelle)
-     */
-    private void sendNewMessageEmail(String email, String messagePreview) {
-        if (!emailEnabled) {
-            log.info("Emails désactivés - Notification simulée pour : {}", email);
-            return;
-        }
-
-        try {
-            String subject = "Vous avez reçu un nouveau message";
-
-            String textContent = String.format(
-                    "Bonjour,\n\n" +
-                            "Vous avez reçu un nouveau message sur %s.\n\n" +
-                            "Aperçu : %s\n\n" +
-                            "Connectez-vous pour lire et répondre : %s\n\n" +
-                            "Cordialement,\n" +
-                            "L'équipe %s",
-                    appName, messagePreview, appUrl + "/messages", appName
-            );
-
-            sendSimpleEmail(email, subject, textContent);
-
-        } catch (Exception e) {
-            log.error("Erreur lors de l'envoi de l'email de nouveau message", e);
-        }
+    public void envoyerNotificationNouvelleEvaluation(ExpertJuridique expert, Evaluation evaluation) {
     }
 }

@@ -1,7 +1,5 @@
 package sn.edu.isepat.Yoon.config;
 
-import lombok.Data;
-import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,163 +10,253 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import sn.edu.isepat.Yoon.exceptions.AuthenticationException;
-import sn.edu.isepat.Yoon.exceptions.ResourceAlreadyExistsException;
-import sn.edu.isepat.Yoon.exceptions.experts.ResourceNotFoundException;
-import sn.edu.isepat.Yoon.exceptions.experts.ValidationException;
+import org.springframework.web.context.request.WebRequest;
+import sn.edu.isepat.Yoon.exceptions.users.*;
+import sn.edu.isepat.Yoon.exceptions.users.ForbiddenException;
+import sn.edu.isepat.Yoon.exceptions.users.PaymentException;
+import sn.edu.isepat.Yoon.exceptions.users.ValidationException;
 
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
-@Data
+/**
+ * Gestionnaire global des exceptions pour l'application Yoon
+ * Capture et formate toutes les exceptions lancées par l'API
+ */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // ===== EXCEPTIONS DE VALIDATION =====
 
-    //Classe pour formater les réponses d'erreur
-
-    public static class ErrorResponse {
-        private final Instant timestamp;
-        private final int status;
-        private final String error;
-        private final String message;
-        private final String path;
-        @Setter
-        private Map<String, String> validationErrors;
-
-        public ErrorResponse(int status, String error, String message, String path) {
-            this.timestamp = Instant.now();
-            this.status = status;
-            this.error = error;
-            this.message = message;
-            this.path = path;
-        }
-
-        // Getters
-        public Instant getTimestamp() { return timestamp; }
-        public int getStatus() { return status; }
-        public String getError() { return error; }
-        public String getMessage() { return message; }
-        public String getPath() { return path; }
-        public Map<String, String> getValidationErrors() { return validationErrors; }
-
-    }
-
-
-     //Gestion des erreurs de validation
-
+    /**
+     * Gestion des erreurs de validation Spring (annotations @Valid, @Validated)
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ResponseEntity<ErrorResponse> handleValidationExceptions(MethodArgumentNotValidException ex) {
+    public ResponseEntity<ErrorResponse> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, WebRequest request) {
+        log.error("Erreur de validation: {}", ex.getMessage());
+
         Map<String, String> errors = new HashMap<>();
-        ex.getBindingResult().getAllErrors().forEach((error) -> {
+        ex.getBindingResult().getAllErrors().forEach(error -> {
             String fieldName = ((FieldError) error).getField();
             String errorMessage = error.getDefaultMessage();
             errors.put(fieldName, errorMessage);
         });
 
-        ErrorResponse errorResponse = new ErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
-                "Validation Error",
-                "Les données fournies sont invalides",
-                "/api/v1/auth"
-        );
-        errorResponse.setValidationErrors(errors);
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .status(HttpStatus.BAD_REQUEST.value())
+                .error("Validation Failed")
+                .message("Les données fournies sont invalides")
+                .path(extractPath(request))
+                .validationErrors(errors)
+                .build();
 
-        log.error("Erreur de validation: {}", errors);
         return ResponseEntity.badRequest().body(errorResponse);
     }
 
+    /**
+     * Gestion des erreurs de validation personnalisées
+     */
+    @ExceptionHandler(ValidationException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseEntity<ErrorResponse> handleValidationException(
+            ValidationException ex, WebRequest request) {
+        log.error("Erreur de validation personnalisée: {}", ex.getMessage());
 
-     //Gestion des erreurs d'authentification
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .status(HttpStatus.BAD_REQUEST.value())
+                .error("Validation Error")
+                .message(ex.getMessage())
+                .path(extractPath(request))
+                .build();
 
+        return ResponseEntity.badRequest().body(errorResponse);
+    }
+
+    // ===== EXCEPTIONS D'AUTHENTIFICATION ET AUTORISATION =====
+
+    /**
+     * Gestion des erreurs d'authentification
+     */
     @ExceptionHandler({
             AuthenticationException.class,
             BadCredentialsException.class,
             UsernameNotFoundException.class
     })
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
-    public ResponseEntity<ErrorResponse> handleAuthenticationException(Exception ex) {
-        ErrorResponse errorResponse = new ErrorResponse(
-                HttpStatus.UNAUTHORIZED.value(),
-                "Authentication Error",
-                ex.getMessage(),
-                "/api/v1/auth"
-        );
-
+    public ResponseEntity<ErrorResponse> handleAuthenticationException(
+            Exception ex, WebRequest request) {
         log.error("Erreur d'authentification: {}", ex.getMessage());
+
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .status(HttpStatus.UNAUTHORIZED.value())
+                .error("Authentication Error")
+                .message(ex.getMessage())
+                .path(extractPath(request))
+                .build();
+
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);
     }
 
+    /**
+     * Gestion des erreurs d'autorisation (401 - Non authentifié)
+     */
+    @ExceptionHandler(UnauthorizedException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public ResponseEntity<ErrorResponse> handleUnauthorizedException(
+            UnauthorizedException ex, WebRequest request) {
+        log.error("Non autorisé: {}", ex.getMessage());
 
-     //Gestion des ressources déjà existantes
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .status(HttpStatus.UNAUTHORIZED.value())
+                .error("Unauthorized")
+                .message(ex.getMessage())
+                .path(extractPath(request))
+                .build();
 
-    @ExceptionHandler(ResourceAlreadyExistsException.class)
-    @ResponseStatus(HttpStatus.CONFLICT)
-    public ResponseEntity<ErrorResponse> handleResourceAlreadyExistsException(ResourceAlreadyExistsException ex) {
-        ErrorResponse errorResponse = new ErrorResponse(
-                HttpStatus.CONFLICT.value(),
-                "Resource Already Exists",
-                ex.getMessage(),
-                "/api/v1/auth"
-        );
-
-        log.error("Ressource déjà existante: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);
     }
 
+    /**
+     * Gestion des erreurs d'accès interdit (403 - Authentifié mais sans permission)
+     */
+    @ExceptionHandler(ForbiddenException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ResponseEntity<ErrorResponse> handleForbiddenException(
+            ForbiddenException ex, WebRequest request) {
+        log.error("Accès interdit: {}", ex.getMessage());
 
-     //Gestion des erreurs de validation personnalisées
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .status(HttpStatus.FORBIDDEN.value())
+                .error("Forbidden")
+                .message(ex.getMessage())
+                .path(extractPath(request))
+                .build();
 
-    @ExceptionHandler(ValidationException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public ResponseEntity<ErrorResponse> handleValidationException(ValidationException ex) {
-        ErrorResponse errorResponse = new ErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
-                "Validation Error",
-                ex.getMessage(),
-                "/api/v1/auth"
-        );
-
-        log.error("Erreur de validation: {}", ex.getMessage());
-        return ResponseEntity.badRequest().body(errorResponse);
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(errorResponse);
     }
 
+    // ===== EXCEPTIONS DE RESSOURCES =====
 
-     //Gestion des ressources non trouvées
-
+    /**
+     * Gestion des ressources non trouvées (404)
+     */
     @ExceptionHandler(ResourceNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
-    public ResponseEntity<ErrorResponse> handleResourceNotFoundException(ResourceNotFoundException ex) {
-        ErrorResponse errorResponse = new ErrorResponse(
-                HttpStatus.NOT_FOUND.value(),
-                "Resource Not Found",
-                ex.getMessage(),
-                "/api/v1/auth"
-        );
-
+    public ResponseEntity<ErrorResponse> handleResourceNotFoundException(
+            ResourceNotFoundException ex, WebRequest request) {
         log.error("Ressource non trouvée: {}", ex.getMessage());
+
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .status(HttpStatus.NOT_FOUND.value())
+                .error("Resource Not Found")
+                .message(ex.getMessage())
+                .path(extractPath(request))
+                .build();
+
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(errorResponse);
     }
 
+    /**
+     * Gestion des ressources déjà existantes (409 - Conflit)
+     */
+//    @ExceptionHandler(ResourceAlreadyExistsException.class)
+//    @ResponseStatus(HttpStatus.CONFLICT)
+//    public ResponseEntity<ErrorResponse> handleResourceAlreadyExistsException(
+//            ResourceAlreadyExistsException ex, WebRequest request) {
+//        log.error("Ressource déjà existante: {}", ex.getMessage());
+//
+//        ErrorResponse errorResponse = ErrorResponse.builder()
+//                .timestamp(Instant.now())
+//                .status(HttpStatus.CONFLICT.value())
+//                .error("Resource Already Exists")
+//                .message(ex.getMessage())
+//                .path(extractPath(request))
+//                .build();
+//
+//        return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
+//    }
 
-     //Gestion des erreurs génériques
+    // ===== EXCEPTIONS MÉTIER =====
 
+    /**
+     * Gestion des exceptions métier génériques
+     */
+    @ExceptionHandler(BusinessException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResponseEntity<ErrorResponse> handleBusinessException(
+            BusinessException ex, WebRequest request) {
+        log.error("Erreur métier: {}", ex.getMessage());
+
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .status(HttpStatus.BAD_REQUEST.value())
+                .error("Business Error")
+                .message(ex.getMessage())
+                .path(extractPath(request))
+                .build();
+
+        return ResponseEntity.badRequest().body(errorResponse);
+    }
+
+    /**
+     * Gestion des erreurs de paiement (402 - Payment Required)
+     */
+    @ExceptionHandler(PaymentException.class)
+    @ResponseStatus(HttpStatus.PAYMENT_REQUIRED)
+    public ResponseEntity<ErrorResponse> handlePaymentException(
+            PaymentException ex, WebRequest request) {
+        log.error("Erreur de paiement: {}", ex.getMessage());
+
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .status(HttpStatus.PAYMENT_REQUIRED.value())
+                .error("Payment Error")
+                .message(ex.getMessage())
+                .path(extractPath(request))
+                .build();
+
+        return ResponseEntity.status(HttpStatus.PAYMENT_REQUIRED).body(errorResponse);
+    }
+
+    // ===== EXCEPTION GÉNÉRIQUE =====
+
+    /**
+     * Gestion de toutes les autres exceptions non capturées
+     */
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public ResponseEntity<ErrorResponse> handleGenericException(Exception ex) {
-        ErrorResponse errorResponse = new ErrorResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                "Internal Server Error",
-                "Une erreur interne s'est produite",
-                "/api/v1/auth"
-        );
+    public ResponseEntity<ErrorResponse> handleGlobalException(
+            Exception ex, WebRequest request) {
+        log.error("Erreur interne inattendue", ex);
 
-        log.error("Erreur interne: ", ex);
+        ErrorResponse errorResponse = ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
+                .error("Internal Server Error")
+                .message("Une erreur interne s'est produite")
+                .path(extractPath(request))
+                .build();
+
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
- }
+    }
 
+    // ===== MÉTHODE UTILITAIRE =====
 
+    /**
+     * Extrait le chemin de la requête de manière sécurisée
+     */
+    private String extractPath(WebRequest request) {
+        String description = request.getDescription(false);
+        return description != null ? description.replace("uri=", "") : "/unknown";
+    }
 }

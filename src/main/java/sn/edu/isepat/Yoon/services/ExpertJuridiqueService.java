@@ -14,10 +14,10 @@ import sn.edu.isepat.Yoon.entities.ExpertJuridique.StatutVerification;
 import sn.edu.isepat.Yoon.entities.Utilisateur;
 import sn.edu.isepat.Yoon.enums.StatutUtilisateur;
 import sn.edu.isepat.Yoon.enums.TypeUtilisateur;
-import sn.edu.isepat.Yoon.exceptions.experts.DuplicateResourceException;
-import sn.edu.isepat.Yoon.exceptions.experts.ResourceNotFoundException;
-import sn.edu.isepat.Yoon.exceptions.experts.UnauthorizedException;
-import sn.edu.isepat.Yoon.exceptions.experts.ValidationException;
+import sn.edu.isepat.Yoon.exceptions.users.DuplicateResourceException;
+import sn.edu.isepat.Yoon.exceptions.users.ResourceNotFoundException;
+import sn.edu.isepat.Yoon.exceptions.users.UnauthorizedException;
+import sn.edu.isepat.Yoon.exceptions.users.ValidationException;
 import sn.edu.isepat.Yoon.repositories.ExpertJuridiqueRepository;
 import sn.edu.isepat.Yoon.repositories.UtilisateurRepository;
 
@@ -51,7 +51,7 @@ public class ExpertJuridiqueService {
 
         // Validation des mots de passe
         if (!dto.getPassword().equals(dto.getConfirmPassword())) {
-            throw new sn.edu.isepat.Yoon.exceptions.experts.ValidationException("Les mots de passe ne correspondent pas");
+            throw new sn.edu.isepat.Yoon.exceptions.users.ValidationException("Les mots de passe ne correspondent pas");
         }
 
         // Vérifier l'unicité de l'email
@@ -135,7 +135,7 @@ public class ExpertJuridiqueService {
     @Transactional(readOnly = true)
     public ExpertJuridiqueResponseDTO getExpertById(Long id) {
         ExpertJuridique expert = expertRepository.findById(id)
-                .orElseThrow(() -> new sn.edu.isepat.Yoon.exceptions.experts.ResourceNotFoundException("Expert non trouvé avec l'ID : " + id));
+                .orElseThrow(() -> new sn.edu.isepat.Yoon.exceptions.users.ResourceNotFoundException("Expert non trouvé avec l'ID : " + id));
 
         // Incrémenter le nombre de vues (optionnel)
         return mapToResponseDTO(expert);
@@ -147,7 +147,7 @@ public class ExpertJuridiqueService {
     @Transactional(readOnly = true)
     public ExpertJuridiqueResponseDTO getExpertByEmail(String email) {
         ExpertJuridique expert = expertRepository.findByUtilisateurEmail(email)
-                .orElseThrow(() -> new sn.edu.isepat.Yoon.exceptions.experts.ResourceNotFoundException("Expert non trouvé avec l'email : " + email));
+                .orElseThrow(() -> new sn.edu.isepat.Yoon.exceptions.users.ResourceNotFoundException("Expert non trouvé avec l'email : " + email));
 
         return mapToResponseDTO(expert);
     }
@@ -159,7 +159,7 @@ public class ExpertJuridiqueService {
         log.info("Mise à jour du profil de l'expert ID : {}", id);
 
         ExpertJuridique expert = expertRepository.findById(id)
-                .orElseThrow(() -> new sn.edu.isepat.Yoon.exceptions.experts.ResourceNotFoundException("Expert non trouvé"));
+                .orElseThrow(() -> new sn.edu.isepat.Yoon.exceptions.users.ResourceNotFoundException("Expert non trouvé"));
 
         // Vérifier que l'utilisateur actuel est bien le propriétaire du profil
         if (!expert.getUtilisateur().getEmail().equals(currentUserEmail)) {
@@ -203,7 +203,7 @@ public class ExpertJuridiqueService {
         log.info("Validation du numéro de barreau pour l'expert ID : {}", expertId);
 
         ExpertJuridique expert = expertRepository.findById(expertId)
-                .orElseThrow(() -> new sn.edu.isepat.Yoon.exceptions.experts.ResourceNotFoundException("Expert non trouvé"));
+                .orElseThrow(() -> new sn.edu.isepat.Yoon.exceptions.users.ResourceNotFoundException("Expert non trouvé"));
 
         if (isValid) {
             expert.validerNumeroBarreau();
