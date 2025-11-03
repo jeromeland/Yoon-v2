@@ -7,13 +7,15 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import sn.edu.isepat.Yoon.dtos.*;
+import sn.edu.isepat.Yoon.dtos.consultation.UtilisateurSimpleResponse;
 import sn.edu.isepat.Yoon.dtos.message.EnvoyerMessageRequest;
 import sn.edu.isepat.Yoon.dtos.message.MessageResponse;
 import sn.edu.isepat.Yoon.entities.*;
 import sn.edu.isepat.Yoon.enums.TypeMessage;
+import sn.edu.isepat.Yoon.exceptions.users.ForbiddenException;
+import sn.edu.isepat.Yoon.exceptions.users.ResourceNotFoundException;
+import sn.edu.isepat.Yoon.exceptions.users.UnauthorizedException;
 import sn.edu.isepat.Yoon.repositories.*;
-import sn.edu.isepat.Yoon.exceptions.*;
 import sn.edu.isepat.Yoon.services.notifications.NotificationService;
 
 import java.time.Instant;
@@ -63,8 +65,6 @@ public class MessageService {
                 response
         );
 
-        // Notifier l'autre participant
-        notificationService.envoyerNotificationNouveauMessage(consultation, message);
 
         log.info("Message envoyé avec succès. ID: {}", message.getId());
         return response;

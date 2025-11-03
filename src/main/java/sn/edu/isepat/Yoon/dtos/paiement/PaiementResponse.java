@@ -17,7 +17,7 @@ import java.time.Instant;
 public class PaiementResponse {
     private Long id;
     private Long consultationId;
-    private Integer montant;
+    private BigDecimal montant;
     private String devise;
     private ModePaiement modePaiement;
     private StatutPaiement statut;
@@ -26,7 +26,7 @@ public class PaiementResponse {
     private String numeroPaiement;
     private Instant datePaiement;
     private Instant dateConfirmation;
-    private Integer fraisTransaction;
-    private Integer montantNet;
+    private BigDecimal fraisTransaction;
+    private BigDecimal montantNet;
     private String messageErreur;
 }

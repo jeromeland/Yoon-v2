@@ -1,6 +1,5 @@
 package sn.edu.isepat.Yoon.entities;
 
-import co.elastic.clients.elasticsearch.inference.Message;
 import jakarta.persistence.*;
 import lombok.*;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -20,7 +19,7 @@ import java.util.List;
         @Index(name = "idx_consultation_statut", columnList = "statut"),
         @Index(name = "idx_consultation_date_demande", columnList = "date_demande"),
         @Index(name = "idx_consultation_date_rdv", columnList = "date_rendez_vous"),
-        @Index(name = "idx_consultation_citoyen", columnList = "citoyen_id"),
+        @Index(name = "idx_consultation_citoyen", columnList = "utilisateur_id"),
         @Index(name = "idx_consultation_expert", columnList = "expert_id")
 })
 public class Consultation {
@@ -93,14 +92,15 @@ public class Consultation {
 
     // ========== Paiement ==========
     @Column(name = "montant", precision = 10, scale = 2)
-    private Integer montant;
+    private BigDecimal montant;
 
     @Column(name = "devise", length = 3)
     @Builder.Default
     private String devise = "XOF";
 
     @OneToOne(mappedBy = "consultation", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private BigDecimal paiement;
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private Paiement paiement;
 
     // ========== Notes et évaluation ==========
     @Column(name = "notes_expert", columnDefinition = "TEXT")
@@ -113,15 +113,13 @@ public class Consultation {
     private String recommandations;
 
     @OneToOne(mappedBy = "consultation", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private Integer evaluation;
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+    private Evaluation evaluation;
 
-    // ========== Relations avec messages et documents ==========
+    // ========== Relations avec documents ==========
     @OneToMany(mappedBy = "consultation", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private List<Message> messages = new ArrayList<>();
-
-    @OneToMany(mappedBy = "consultation", cascade = CascadeType.ALL, orphanRemoval = true)
-    @Builder.Default
+    @JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private List<DocumentConsultation> documents = new ArrayList<>();
 
     // ========== Informations connexion ==========
@@ -270,11 +268,6 @@ public class Consultation {
         return this.statut == StatutConsultation.PAIEMENT_CONFIRME &&
                 this.dateRendezVous != null &&
                 Instant.now().isAfter(this.dateRendezVous.minusSeconds(300)); // 5 minutes avant
-    }
-
-    public void ajouterMessage(Message message) {
-        messages.add(message);
-        message.setConsultation(this);
     }
 
     public void ajouterDocument(DocumentConsultation document) {

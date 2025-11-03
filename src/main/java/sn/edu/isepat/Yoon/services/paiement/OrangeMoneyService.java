@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import sn.edu.isepat.Yoon.exceptions.users.PaymentException;
 
 import java.math.BigDecimal;
 import java.util.HashMap;

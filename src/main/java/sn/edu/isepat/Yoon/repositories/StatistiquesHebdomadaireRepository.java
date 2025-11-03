@@ -2,9 +2,11 @@ package sn.edu.isepat.Yoon.repositories;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
+import sn.edu.isepat.Yoon.entities.StatistiquesHebdomadaire;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface StatistiquesHebdomadaireRepository extends JpaRepository<StatistiquesHebdomadaire, Long> {

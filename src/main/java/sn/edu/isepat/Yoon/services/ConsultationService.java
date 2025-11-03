@@ -9,13 +9,18 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.edu.isepat.Yoon.dtos.consultation.*;
+import sn.edu.isepat.Yoon.dtos.consultation.ConsultationListResponse;
+import sn.edu.isepat.Yoon.dtos.consultation.ConsultationResponse;
 import sn.edu.isepat.Yoon.dtos.consultation.ExpertSimpleResponse;
 import sn.edu.isepat.Yoon.dtos.consultation.UtilisateurSimpleResponse;
 import sn.edu.isepat.Yoon.entities.*;
 import sn.edu.isepat.Yoon.enums.*;
-import sn.edu.isepat.Yoon.exceptions.users.*;
+import sn.edu.isepat.Yoon.exceptions.users.BusinessException;
+import sn.edu.isepat.Yoon.exceptions.users.ForbiddenException;
 import sn.edu.isepat.Yoon.exceptions.users.ResourceNotFoundException;
+import sn.edu.isepat.Yoon.exceptions.users.UnauthorizedException;
 import sn.edu.isepat.Yoon.repositories.*;
+import sn.edu.isepat.Yoon.exceptions.*;
 import sn.edu.isepat.Yoon.services.notifications.NotificationService;
 
 import java.math.BigDecimal;
@@ -98,7 +103,7 @@ public class ConsultationService {
         consultation.setNotesExpert(request.getNotesExpert());
 
         // Changer le statut vers EN_ATTENTE_PAIEMENT si montant > 0
-        if (request.getMontant().compareTo(Integer.ZERO) > 0) {
+        if (request.getMontant().compareTo(BigDecimal.ZERO) > 0) {
             consultation.marquerEnAttentePaiement();
         } else {
             consultation.confirmerPaiement(); // Pas de paiement nécessaire
@@ -424,5 +429,5 @@ public class ConsultationService {
                 .nombreEvaluations(expert.getNombreEvaluations())
                 .certifie(expert.getCertifie())
                 .build();
- }
+}
 }

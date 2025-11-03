@@ -15,7 +15,7 @@ import java.time.Instant;
 @NoArgsConstructor
 public class EvaluationSimpleResponse {
     private Long id;
-    private Integer note;
+    private BigDecimal note;
     private String commentaire;
     private Instant dateEvaluation;
 }

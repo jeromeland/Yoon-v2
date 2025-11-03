@@ -15,6 +15,7 @@ public class CallbackPaiementRequest {
     private String transactionId;
     private String referenceExterne;
     private String statut;
-    private Integer montant;
+    private BigDecimal montant;
     private String message;
+
 }

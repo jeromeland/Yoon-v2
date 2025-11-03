@@ -53,4 +53,6 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
             Long consultationId,
             Boolean supprime
     );
+
+    Long countByConsultationIdAndSupprime(Long id, boolean b);
 }

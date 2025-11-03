@@ -8,16 +8,18 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import sn.edu.isepat.Yoon.dtos.consultation.EvaluerConsultationRequest;
 import sn.edu.isepat.Yoon.dtos.consultation.ExpertSimpleResponse;
 import sn.edu.isepat.Yoon.dtos.consultation.UtilisateurSimpleResponse;
 import sn.edu.isepat.Yoon.dtos.message.EvaluationResponse;
+import sn.edu.isepat.Yoon.dtos.paiement.PaiementResponse;
 import sn.edu.isepat.Yoon.entities.*;
 import sn.edu.isepat.Yoon.enums.*;
-import sn.edu.isepat.Yoon.exceptions.users.*;
+import sn.edu.isepat.Yoon.exceptions.users.BusinessException;
+import sn.edu.isepat.Yoon.exceptions.users.ForbiddenException;
+import sn.edu.isepat.Yoon.exceptions.users.ResourceNotFoundException;
+import sn.edu.isepat.Yoon.exceptions.users.UnauthorizedException;
 import sn.edu.isepat.Yoon.repositories.*;
-import sn.edu.isepat.Yoon.exceptions.*;
 import sn.edu.isepat.Yoon.services.notifications.NotificationService;
 
 import java.util.stream.Collectors;

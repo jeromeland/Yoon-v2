@@ -2,6 +2,8 @@ package sn.edu.isepat.Yoon.services.paiement;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -10,20 +12,19 @@ import sn.edu.isepat.Yoon.dtos.paiement.CallbackPaiementRequest;
 import sn.edu.isepat.Yoon.dtos.paiement.ConfirmerPaiementRequest;
 import sn.edu.isepat.Yoon.dtos.paiement.InitierPaiementRequest;
 import sn.edu.isepat.Yoon.dtos.paiement.PaiementResponse;
-import sn.edu.isepat.Yoon.entities.Consultation;
-import sn.edu.isepat.Yoon.entities.Paiement;
-import sn.edu.isepat.Yoon.entities.Utilisateur;
-import sn.edu.isepat.Yoon.enums.StatutConsultation;
-import sn.edu.isepat.Yoon.enums.StatutPaiement;
-import sn.edu.isepat.Yoon.exceptions.ResourceNotFoundException;
+import sn.edu.isepat.Yoon.entities.*;
+import sn.edu.isepat.Yoon.enums.*;
 import sn.edu.isepat.Yoon.exceptions.users.BusinessException;
 import sn.edu.isepat.Yoon.exceptions.users.ForbiddenException;
-import sn.edu.isepat.Yoon.repositories.ConsultationRepository;
-import sn.edu.isepat.Yoon.repositories.PaiementRepository;
-import sn.edu.isepat.Yoon.repositories.UtilisateurRepository;
+import sn.edu.isepat.Yoon.exceptions.users.ResourceNotFoundException;
+import sn.edu.isepat.Yoon.exceptions.users.UnauthorizedException;
+import sn.edu.isepat.Yoon.repositories.*;
+
 import sn.edu.isepat.Yoon.services.notifications.NotificationService;
 
+
 import java.math.BigDecimal;
+
 
 // ============= PaiementService =============
 @Service
@@ -67,7 +68,7 @@ public class PaiementService {
                     }
                 });
 
-        // Calculer les frais (exemple 2% de frais)
+        // Calculer les frais (exemple: 2% de frais)
         BigDecimal frais = consultation.getMontant().multiply(BigDecimal.valueOf(0.02));
         BigDecimal montantNet = consultation.getMontant().subtract(frais);
 
@@ -240,5 +241,5 @@ public class PaiementService {
                 .montantNet(paiement.getMontantNet())
                 .messageErreur(paiement.getMessageErreur())
                 .build();
-    }
+}
 }

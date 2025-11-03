@@ -17,9 +17,10 @@ public class ExpertSimpleResponse {
     private Long id;
     private UtilisateurSimpleResponse utilisateur;
     private String numeroBarreau;
-    private List<String> specialites;
+    private java.util.List<String> specialites;
     private Integer experienceAnnees;
     private BigDecimal evaluationMoyenne;
     private Integer nombreEvaluations;
     private Boolean certifie;
+
 }
